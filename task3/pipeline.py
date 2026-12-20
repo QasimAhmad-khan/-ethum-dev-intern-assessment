@@ -15,6 +15,7 @@ import re
 import sys
 from collections.abc import Iterable
 from datetime import date
+from functools import reduce
 from pathlib import Path
 
 CLEAN_COLUMNS = ["full_name", "email", "domain", "company", "updated_at"]
@@ -154,17 +155,12 @@ def dedupe(contacts: Iterable[dict[str, str]]) -> list[dict[str, str]]:
     for contact in contacts:
         groups.setdefault(contact["email"], []).append(contact)
 
-    unique: list[dict[str, str]] = []
-    for group in groups.values():
-        # ISO YYYY-MM-DD strings sort chronologically without parsing. The stable
-        # sort preserves file order on ties, so the later row wins.
-        group.sort(key=lambda contact: contact["updated_at"])
-        rows = iter(group)
-        merged = next(rows)
-        for contact in rows:
-            merged = merge(merged, contact)
-        unique.append(merged)
-    return unique
+    # ISO YYYY-MM-DD strings sort chronologically without parsing. The stable
+    # sort preserves file order on ties, so the later row wins.
+    return [
+        reduce(merge, sorted(group, key=lambda contact: contact["updated_at"]))
+        for group in groups.values()
+    ]
 
 
 def _write_csv(path: Path, columns: list[str], rows: list[dict[str, str]]) -> None:
