@@ -121,7 +121,7 @@ curl localhost:8000/stats
 | `WEBHOOK_DB_PATH` | `events.db` | SQLite file |
 | `WEBHOOK_TARGET_URL` | `https://httpbin.org/status/200,500,503` | Where events are forwarded |
 | `GROQ_API_KEY` | none | Bonus summary endpoint (free key at console.groq.com) |
-| `GROQ_MODEL` | `llama-3.1-8b-instant` | Model for the summary |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Model for the summary |
 
 **Design.**
 - **The events table is the queue.** `POST` inserts a row and returns 202 at once. A

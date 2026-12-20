@@ -164,7 +164,7 @@ def create_app(db_path: str | None = None) -> FastAPI
 
 ```python
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "llama-3.1-8b-instant"          # override with env GROQ_MODEL
+DEFAULT_MODEL = "openai/gpt-oss-20b"            # override with env GROQ_MODEL
 
 class SummaryUnavailable(RuntimeError): ...
 def summarize_failures(failures: list[dict[str, Any]]) -> str
