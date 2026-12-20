@@ -1,0 +1,11 @@
+id,full_name,email,company,updated_at
+1, john SMITH ,John.Smith@Acme.com,Acme Inc,2026-11-01
+2,Sara Khan,sara@@globex.io,Globex,2026-10-12
+3,John Smith,john.smith@acme.com ,,2026-11-20
+4,ali raza,ali.raza@initech.co,Initech,2026-09-30
+5,,maria@umbrella.org,Umbrella Corp,2026-11-05
+6,Maria Lopez,MARIA@umbrella.org,,2026-10-01
+7,Tom Hardy,tom.hardy@gmail,Freelance,2026-11-11
+8,Ali Raza,ali.raza@initech.co,Initech LLC,2026-12-01
+9,Nina Patel,nina.patel@hooli.com,Hooli,not-a-date
+10,Chris Evans,,Stark Industries,2026-11-15
