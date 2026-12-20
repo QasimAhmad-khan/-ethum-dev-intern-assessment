@@ -34,7 +34,8 @@ ruff check . && ruff format --check .
 ## Task 1 - Rebuild the Word
 
 ```python
-from solution import solution          # run from task1/, or use pytest from the root
+from solution import solution  # run from task1/, or use pytest from the root
+
 solution(["I>N", "A>I", "P>A", "S>P"])  # "SPAIN"
 ```
 
@@ -51,7 +52,8 @@ O(1) extra space, because there are at most 26 letters.
 
 ```python
 from rate_limiter import rejected, rejected_per_client
-rejected([1, 1, 1, 2, 3, 4, 5, 6], N=3, W=3)                                   # [3, 4]
+
+rejected([1, 1, 1, 2, 3, 4, 5, 6], N=3, W=3)  # [3, 4]
 rejected_per_client([("a", 1), ("b", 1), ("a", 2), ("a", 3), ("b", 3), ("a", 7)], N=2, W=5)  # [3]
 ```
 
