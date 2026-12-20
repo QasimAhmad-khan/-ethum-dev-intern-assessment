@@ -38,6 +38,8 @@ can read top to bottom once and understand.
 - No speculative features, no abstractions with a single implementation, no config for
   values that never change. The simplest code that meets the spec wins.
 - Catch specific exceptions only. Never a bare `except:` or a silent `except Exception: pass`.
+  The one exception: the top of a long-lived loop (the Task 4 worker) may catch `Exception`,
+  with `logger.exception` and a comment, so one bad iteration cannot stop the service.
 - ASCII only in `.py` files (ruff flags look-alike unicode such as en dashes).
 - If you take a deliberate shortcut with a known limit, mark it with a one-line comment:
   `# ponytail: <the limit>, <what to do when it matters>`.

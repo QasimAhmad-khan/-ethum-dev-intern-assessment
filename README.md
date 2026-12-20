@@ -137,9 +137,16 @@ curl localhost:8000/stats
 - **Delivery is at-least-once.** A crash between the HTTP call and the status update means
   the event is sent again after a restart, so receivers should dedupe on the event `id`.
 
-**Bonus.** `GET /events/failed/summary` sends the last 20 failures (id, type, attempts,
-last error and time, but never the payload) to Groq and returns a plain-English summary.
-Put the key in your shell environment (`.env` is git-ignored; see `.env.example`).
+**Bonus.** `GET /events/failed/summary` sends the last 20 failures (id, type, attempts and
+last error, but never the payload, which may hold customer data) to Groq and returns a
+plain-English summary. With no failures it answers without calling the LLM. A missing key
+gives `503`, and any LLM or network error gives `502`. Put the key in your shell
+environment (`.env` is git-ignored; see `.env.example`):
+
+```bash
+export GROQ_API_KEY=...            # PowerShell: $env:GROQ_API_KEY = "..."
+curl localhost:8000/events/failed/summary
+```
 
 **Before production I would change:**
 1. **Postgres and a proper claim step.** With several workers, rows need to be claimed
@@ -166,3 +173,16 @@ I used AI tools for this assessment, as the brief allows, and split the work int
   the quality bar in the root [`AGENTS.md`](AGENTS.md).
 
 The commit history shows this order: specs and tests come first, then implementation and fixes.
+
+**Where the AI was corrected.** Codex passed the tests on its first try for every task.
+Each task still went back for at least one review round, because passing tests is not the
+same as code a reviewer can trust:
+
+| Task | What review caught |
+|---|---|
+| 1 | No reasoning behind the `dict.get(k, v) != v` conflict check, and no proof that the walk cannot loop forever. |
+| 2 | A misleading `Raises: TypeError`, and a confusing comment about why rejected requests do not use up the limit (the brief's own example depends on this). |
+| 3 | Undocumented `csv.DictReader` quirks (`None` for short rows, a list under the `None` key for extra fields), and no reasoning for why sorting ISO date strings is enough. |
+| 4 | **The worker loop only caught `sqlite3.Error`.** Any other error would silently stop all deliveries until a restart. |
+| 4 | **The default LLM model had been retired** by Groq (Aug 2026). Switched to `openai/gpt-oss-20b`. |
+| 4 | A malformed LLM response surfaced as a `500` instead of a `502`, and an `assert` sat in the request path (stripped by `python -O`). |
