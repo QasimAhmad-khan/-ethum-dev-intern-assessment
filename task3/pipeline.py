@@ -1,6 +1,6 @@
 """Clean and deduplicate contacts from a CSV file.
 
-1. Read with csv.DictReader using BOM-safe UTF-8 decoding.
+1. Decode as BOM-safe UTF-8 and parse each physical line independently with csv.reader.
 2. Normalize and validate each record with clean_row. The first failure wins.
 3. Group by email in dedupe, sort each group by updated_at, and fold with merge.
 4. Write clean.csv and rejected.csv.
@@ -13,7 +13,7 @@ import argparse
 import csv
 import re
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date
 from functools import reduce
 from pathlib import Path
@@ -92,8 +92,7 @@ def is_valid_date(raw: str) -> bool:
 
 def _field_text(row: dict[str | None, object], column: str) -> str:
     """Return a field's text, defaulting to an empty string."""
-    # DictReader fills missing trailing fields with None and puts extras in a list
-    # under the None key, so only strings count as field text.
+    # Short rows can omit a column, and callers of clean_row can supply non-text values.
     value = row.get(column)
     return value if isinstance(value, str) else ""
 
@@ -102,7 +101,7 @@ def clean_row(row: dict[str | None, object]) -> dict[str, str]:
     """Normalize one CSV record and validate its required fields.
 
     Args:
-        row: Raw record from csv.DictReader.
+        row: Raw record keyed by column name.
 
     Returns:
         A contact with exactly the clean output columns.
@@ -163,6 +162,16 @@ def dedupe(contacts: Iterable[dict[str, str]]) -> list[dict[str, str]]:
     ]
 
 
+def _read_rows(handle: Iterator[str]) -> Iterator[dict[str | None, object]]:
+    """Yield one dict per non-blank line, keyed by the header row."""
+    header = next(csv.reader([next(handle, "")]), [])
+    # One reader over the whole file lets an unterminated quote swallow every later row.
+    for line in handle:
+        values = next(csv.reader([line]), [])
+        if values:
+            yield dict(zip(header, values, strict=False))
+
+
 def _write_csv(path: Path, columns: list[str], rows: list[dict[str, str]]) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
@@ -182,12 +191,13 @@ def run(input_path: Path, out_dir: Path) -> tuple[int, int]:
 
     Raises:
         OSError: If an input or output file cannot be opened or processed.
+        csv.Error: If the CSV parser cannot read a line, such as an oversized field.
     """
     contacts: list[dict[str, str]] = []
     rejected: list[dict[str, str]] = []
     # Strip a BOM so the first header matches, and keep reading past undecodable bytes.
     with input_path.open(encoding="utf-8-sig", errors="replace", newline="") as handle:
-        for row in csv.DictReader(handle):
+        for row in _read_rows(handle):
             try:
                 contacts.append(clean_row(row))
             except RejectedRow as error:
@@ -206,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
         argv: Arguments excluding the program name, or None to use sys.argv.
 
     Returns:
-        0 on success or 1 on an I/O error.
+        0 on success or 1 on an I/O or CSV error.
 
     Raises:
         SystemExit: If argparse displays help or reports invalid arguments.
@@ -218,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         clean_count, rejected_count = run(args.input, args.out_dir)
-    except OSError as error:
+    except (OSError, csv.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
