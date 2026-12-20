@@ -126,6 +126,12 @@ async def run_worker(db_path: str, stop: asyncio.Event) -> None
   attempt 3`, `evt_1 failed permanently after 5 attempts: HTTP 500` - these lines are what
   the demo recording shows. Return the number of events processed.
   It must call `deliver` as a module-level name (tests monkeypatch `worker.deliver`).
+  Every `store.*` call runs via `await asyncio.to_thread(...)`: sqlite3 blocks (up to the
+  5 s busy timeout), and the worker shares the event loop with the HTTP server.
+  Schedule retries from when the attempt *finished*: `now + elapsed + backoff_delay(k)`,
+  where `elapsed` is measured with `time.monotonic()` around the `gather`. Otherwise a
+  receiver that hangs for the 10 s timeout eats the whole backoff and retries fire back to
+  back.
 - `run_worker` - one `httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS)` for the whole
   loop; URL from env `WEBHOOK_TARGET_URL` (default `DEFAULT_TARGET_URL`). Loop until
   `stop` is set: `process_due`; when it processed nothing, wait `POLL_INTERVAL_SECONDS`

@@ -301,3 +301,31 @@ def test_malformed_rows_are_rejected_and_processing_continues(tmp_path):
     clean = read_rows(tmp_path / "clean.csv")
     assert [row[1] for row in clean[1:]] == ["bytes@x.io", "extra@x.io", "quoted@x.io", "last@x.io"]
     assert clean[3] == ["Quoted, Name", "quoted@x.io", "x.io", "Comma, Inc", "2026-01-04"]
+
+
+# Regression tests added after the exhaustive review.
+
+
+def test_unterminated_quote_only_rejects_its_own_row(tmp_path):
+    # csv would otherwise read every later line into one quoted field and drop them silently.
+    source = tmp_path / "in.csv"
+    source.write_text(
+        "id,full_name,email,company,updated_at\n"
+        '1,"Bob,bob@a.com,A,2026-01-01\n'
+        "2,Ann,ann@a.com,B,2026-01-02\n"
+        "3,Cy,cy@a.com,C,2026-01-03\n",
+        encoding="utf-8",
+    )
+    assert run(source, tmp_path) == (2, 1)
+    assert [row[1] for row in read_rows(tmp_path / "clean.csv")[1:]] == ["ann@a.com", "cy@a.com"]
+    assert read_rows(tmp_path / "rejected.csv")[1:] == [["1", "missing_email"]]
+
+
+def test_oversized_field_exits_cleanly_without_traceback(tmp_path, capsys):
+    source = tmp_path / "in.csv"
+    source.write_text(
+        f"id,full_name,email,company,updated_at\n1,{'x' * 200_000},a@b.co,A,2026-01-01\n",
+        encoding="utf-8",
+    )
+    assert main([str(source), "--out-dir", str(tmp_path)]) == 1
+    assert capsys.readouterr().err.startswith("Error:")

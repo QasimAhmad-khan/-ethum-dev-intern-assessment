@@ -6,6 +6,7 @@ The HTTP target is always mocked: no test touches the network.
 
 import asyncio
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -282,6 +283,41 @@ def test_backoff_is_exponential_with_equal_jitter_and_capped(attempt, low, high)
 
 
 # --- Background worker, fast POST, restart ------------------------------------------------
+
+
+def test_backoff_counts_from_the_end_of_a_slow_delivery(client, db_path):
+    # A receiver that hangs must not eat the backoff: the retry is scheduled from when
+    # the failed attempt finished, not from when the batch started.
+    client.post("/events", json=EVENT)
+    hang_seconds = 1.0
+
+    async def slow_503(request):
+        await asyncio.sleep(hang_seconds)
+        return httpx.Response(503)
+
+    now = time.time()
+    process(db_path, httpx.AsyncClient(transport=httpx.MockTransport(slow_503)), now=now)
+    earliest_retry = now + hang_seconds + worker.backoff_delay(1, rng=lambda: 0.0)
+    assert store.get_event(db_path, "evt_123")["next_attempt_at"] >= earliest_retry
+
+
+def test_worker_runs_sqlite_off_the_event_loop(client, db_path, monkeypatch):
+    # Blocking sqlite3 calls on the event loop would stall every request the server handles.
+    client.post("/events", json=EVENT)
+    on_loop_thread = []
+
+    def spy_on(original):
+        def spy(*args, **kwargs):
+            on_loop_thread.append(threading.current_thread() is threading.main_thread())
+            return original(*args, **kwargs)
+
+        return spy
+
+    for name in ("due_events", "mark_delivered"):
+        monkeypatch.setattr(store, name, spy_on(getattr(store, name)))
+    http, _ = mock_client(200)
+    assert process(db_path, http, now=time.time()) == 1
+    assert on_loop_thread == [False, False]
 
 
 def test_post_returns_before_forwarding_and_worker_delivers(db_path, monkeypatch):

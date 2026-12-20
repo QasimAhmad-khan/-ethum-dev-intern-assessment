@@ -82,6 +82,13 @@ if __name__ == "__main__":
   decides. (An unquoted comma inside a name shifts the email column, which then fails
   validation - that is the intended outcome.)
 - Undecodable bytes are replaced, not fatal. Blank lines are skipped by `DictReader`.
+- **Parse each physical line on its own** (`next(csv.reader([line]), [])`, zipped onto the
+  header), not with one reader over the whole file. Otherwise one unterminated `"` makes csv
+  read every later line into a single quoted field and those rows vanish from both outputs.
+  The cost is no multi-line quoted fields, which contact data never needs. Blank lines
+  (`[]`) are skipped.
+- `main` also catches `csv.Error` (e.g. a field over csv's 128 KB limit): one-line stderr
+  message, return `1`, no traceback.
 - `id` in `rejected.csv` is the trimmed `id` value (empty string if missing).
 
 **Merge / dedupe**
