@@ -74,10 +74,13 @@ async def process_due(
         Number of events processed.
     """
     now = time.time() if now is None else now
-    events = store.due_events(db_path, now, BATCH_SIZE)
+    # SQLite can block for the 5 s busy timeout on the event loop shared with the HTTP server.
+    events = await asyncio.to_thread(store.due_events, db_path, now, BATCH_SIZE)
+    started = time.monotonic()
     results = await asyncio.gather(
         *(deliver(client, event, url) for event in events), return_exceptions=True
     )
+    elapsed = time.monotonic() - started
 
     for event, error in zip(events, results, strict=True):
         event_id = event["id"]
@@ -91,14 +94,17 @@ async def process_due(
             error = f"{type(error).__name__}: {error}"
 
         if error is None:
-            store.mark_delivered(db_path, event_id, attempts)
+            await asyncio.to_thread(store.mark_delivered, db_path, event_id, attempts)
             logger.info("%s delivered on attempt %d", event_id, attempts)
         elif attempts >= MAX_ATTEMPTS:
-            store.mark_failed(db_path, event_id, attempts, error)
+            await asyncio.to_thread(store.mark_failed, db_path, event_id, attempts, error)
             logger.info("%s failed permanently after %d attempts: %s", event_id, attempts, error)
         else:
             delay = backoff_delay(attempts)
-            store.mark_retry(db_path, event_id, attempts, error, now + delay)
+            # A receiver that hangs for the 10 s timeout would otherwise eat the whole backoff.
+            await asyncio.to_thread(
+                store.mark_retry, db_path, event_id, attempts, error, now + elapsed + delay
+            )
             logger.info(
                 "%s attempt %d/%d failed: %s; retrying in %.1fs",
                 event_id,
