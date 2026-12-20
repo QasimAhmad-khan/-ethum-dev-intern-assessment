@@ -187,3 +187,5 @@ same as code a reviewer can trust:
 | 4 | **The default LLM model had been retired** by Groq (Aug 2026). Switched to `openai/gpt-oss-20b`. |
 | 4 | A malformed LLM response surfaced as a `500` instead of a `502`, and an `assert` guarded a case that cannot happen (removed). |
 | 4 | A live run against Groq returned a long Markdown essay inside a JSON field. Changed the prompt to ask for 3-5 plain sentences. |
+| 3 | *Exhaustive review:* one unterminated `"` made csv swallow every later row, so valid contacts silently vanished; and a field over 128 KB crashed the CLI with a traceback. Each line is now parsed on its own. |
+| 4 | *Exhaustive review:* retries were scheduled from before the HTTP call, so a receiver that hung for the timeout ate the whole backoff. Worker SQLite calls also blocked the server's event loop. |
