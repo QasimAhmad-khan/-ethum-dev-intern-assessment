@@ -1,0 +1,17 @@
+# Tool configuration only; this repo is not an installable package.
+
+[tool.pytest.ini_options]
+testpaths = ["task1", "task2", "task3", "task4"]
+# Each task folder is importable by module name (solution, rate_limiter, pipeline, main, ...).
+pythonpath = ["task1", "task2", "task3", "task4"]
+addopts = "-ra"
+# Starlette 1.x warns that its TestClient will move to `httpx2`; harmless for these tests.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, ruff-specific
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
