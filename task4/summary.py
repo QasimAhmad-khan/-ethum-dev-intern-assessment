@@ -11,9 +11,11 @@ DEFAULT_MODEL = "openai/gpt-oss-20b"
 MAX_FAILURES = 20
 REQUEST_TIMEOUT_SECONDS = 20.0
 FAILURE_FIELDS = ("id", "type", "attempts", "last_error")
+# The answer is returned inside JSON, so ask for short plain text rather than Markdown.
 SYSTEM_PROMPT = (
-    "Summarize these webhook delivery failures briefly in plain English. "
-    "Explain what is failing, the likely cause, and what to check."
+    "You summarize webhook delivery failures for an on-call engineer. "
+    "In 3 to 5 plain-text sentences, with no Markdown, lists or tables, say what is failing "
+    "(group by error), the most likely cause, and the first thing to check."
 )
 
 
