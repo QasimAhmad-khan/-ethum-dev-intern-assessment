@@ -109,12 +109,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
         if store.insert_event(db_path, event.id, event.type, event.payload):
             return EventReceipt(id=event.id, status="pending", duplicate=False)
 
-        existing = store.get_event(db_path, event.id)
         # The primary key conflict proves the row exists, and the service never deletes rows.
-        if existing is None:
-            raise HTTPException(
-                status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Event vanished during lookup"
-            )
+        existing = store.get_event(db_path, event.id)
         response.status_code = status.HTTP_200_OK
         return EventReceipt(id=event.id, status=existing["status"], duplicate=True)
 

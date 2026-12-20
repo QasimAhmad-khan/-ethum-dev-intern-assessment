@@ -60,7 +60,7 @@ def summarize_failures(failures: list[dict[str, Any]]) -> str:
     response.raise_for_status()
     try:
         content = response.json()["choices"][0]["message"]["content"]
-    except (ValueError, RecursionError, KeyError, IndexError, TypeError) as exc:
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise httpx.DecodingError("Unexpected LLM response") from exc
 
     summary = content.strip() if isinstance(content, str) else ""

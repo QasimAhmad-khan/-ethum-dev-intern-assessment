@@ -185,5 +185,5 @@ same as code a reviewer can trust:
 | 3 | Undocumented `csv.DictReader` quirks (`None` for short rows, a list under the `None` key for extra fields), and no reasoning for why sorting ISO date strings is enough. |
 | 4 | **The worker loop only caught `sqlite3.Error`.** Any other error would silently stop all deliveries until a restart. |
 | 4 | **The default LLM model had been retired** by Groq (Aug 2026). Switched to `openai/gpt-oss-20b`. |
-| 4 | A malformed LLM response surfaced as a `500` instead of a `502`, and an `assert` sat in the request path (stripped by `python -O`). |
+| 4 | A malformed LLM response surfaced as a `500` instead of a `502`, and an `assert` guarded a case that cannot happen (removed). |
 | 4 | A live run against Groq returned a long Markdown essay inside a JSON field. Changed the prompt to ask for 3-5 plain sentences. |
