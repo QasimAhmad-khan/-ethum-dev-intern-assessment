@@ -14,6 +14,7 @@ from contextlib import suppress
 from typing import Any
 
 import httpx
+
 import store
 
 DEFAULT_TARGET_URL = "https://httpbin.org/status/200,500,503"

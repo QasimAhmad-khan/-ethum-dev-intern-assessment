@@ -10,11 +10,12 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
-import main
 import pytest
+from fastapi.testclient import TestClient
+
+import main
 import store
 import worker
-from fastapi.testclient import TestClient
 from main import create_app
 
 TARGET = "https://target.test/hook"

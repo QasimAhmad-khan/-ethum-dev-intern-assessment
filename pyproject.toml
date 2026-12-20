@@ -15,3 +15,8 @@ target-version = "py311"
 [tool.ruff.lint]
 # pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify, ruff-specific
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# Each task folder is its own import root (see pythonpath above), so name the local modules
+# explicitly; otherwise isort files them under third-party.
+known-first-party = ["solution", "rate_limiter", "pipeline", "store", "worker", "main", "summary"]

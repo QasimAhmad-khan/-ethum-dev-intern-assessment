@@ -9,6 +9,7 @@ import string
 import time
 
 import pytest
+
 from solution import IMPOSSIBLE, solution
 
 ALPHABET = string.ascii_uppercase

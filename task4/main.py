@@ -12,9 +12,10 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
-import store
 from fastapi import FastAPI, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, Field
+
+import store
 from summary import MAX_FAILURES, SummaryUnavailable, summarize_failures
 from worker import run_worker
 
